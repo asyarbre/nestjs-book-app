@@ -1,0 +1,79 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Book {
+  id          String       @id @default(cuid())
+  title       String
+  description String?
+  publisherId String       @map("publisher_id")
+  publisher   Publisher    @relation(fields: [publisherId], references: [id])
+  BookDetail  BookDetail[]
+  BookAuthor  BookAuthor[]
+  BookCategory BookCategory[]
+
+  @@map("books")
+}
+
+model BookDetail {
+  id        String  @id @default(cuid())
+  thumbnail String?
+  bookId    String  @map("book_id")
+  book      Book    @relation(fields: [bookId], references: [id])
+}
+
+model Publisher {
+  id      String  @id @default(cuid())
+  name    String
+  address String?
+  Book    Book[]
+
+  @@map("publishers")
+}
+
+model Author {
+  id         String       @id @default(cuid())
+  name       String
+  BookAuthor BookAuthor[]
+
+  @@map("authors")
+}
+
+model BookAuthor {
+  authorId String @map("author_id")
+  bookId   String @map("book_id")
+  author   Author @relation(fields: [authorId], references: [id])
+  book     Book   @relation(fields: [bookId], references: [id])
+
+  @@id([authorId, bookId])
+}
+
+model Category {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+  BookCategory BookCategory[]
+
+  @@map("categories")
+}
+
+model BookCategory {
+  bookId     String @map("book_id")
+  categoryId String @map("category_id")
+  book       Book   @relation(fields: [bookId], references: [id])
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  @@id([bookId, categoryId])
+}
