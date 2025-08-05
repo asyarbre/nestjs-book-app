@@ -25,13 +25,15 @@ model User {
 }
 
 model Book {
-  id          String       @id @default(cuid())
-  title       String
-  description String?
-  publisherId String       @map("publisher_id")
-  publisher   Publisher    @relation(fields: [publisherId], references: [id])
-  BookDetail  BookDetail[]
-  BookAuthor  BookAuthor[]
+  id           String         @id @default(cuid())
+  title        String
+  description  String?
+  publisherId  String         @map("publisher_id")
+  publisher    Publisher      @relation(fields: [publisherId], references: [id])
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  BookDetail   BookDetail[]
+  BookAuthor   BookAuthor[]
   BookCategory BookCategory[]
 
   @@map("books")
@@ -45,10 +47,12 @@ model BookDetail {
 }
 
 model Publisher {
-  id      String  @id @default(cuid())
-  name    String
-  address String?
-  Book    Book[]
+  id        String   @id @default(cuid())
+  name      String
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  Book      Book[]
 
   @@map("publishers")
 }
@@ -56,6 +60,8 @@ model Publisher {
 model Author {
   id         String       @id @default(cuid())
   name       String
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
   BookAuthor BookAuthor[]
 
   @@map("authors")
@@ -71,18 +77,20 @@ model BookAuthor {
 }
 
 model Category {
-  id          String  @id @default(cuid())
-  name        String
-  description String?
+  id           String         @id @default(cuid())
+  name         String
+  description  String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
   BookCategory BookCategory[]
 
   @@map("categories")
 }
 
 model BookCategory {
-  bookId     String @map("book_id")
-  categoryId String @map("category_id")
-  book       Book   @relation(fields: [bookId], references: [id])
+  bookId     String   @map("book_id")
+  categoryId String   @map("category_id")
+  book       Book     @relation(fields: [bookId], references: [id])
   category   Category @relation(fields: [categoryId], references: [id])
 
   @@id([bookId, categoryId])
