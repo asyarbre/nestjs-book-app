@@ -5,6 +5,7 @@ import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { PublisherModule } from './publisher/publisher.module';
 import { AuthorModule } from './author/author.module';
+import { CategoryModule } from './category/category.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { AuthorModule } from './author/author.module';
     AuthModule,
     PublisherModule,
     AuthorModule,
+    CategoryModule,
   ],
   controllers: [AppController],
   providers: [AppService],
