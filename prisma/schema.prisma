@@ -32,7 +32,7 @@ model Book {
   publisher    Publisher      @relation(fields: [publisherId], references: [id])
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
-  BookDetail   BookDetail[]
+  BookDetail   BookDetail?
   BookAuthor   BookAuthor[]
   BookCategory BookCategory[]
 
@@ -42,8 +42,8 @@ model Book {
 model BookDetail {
   id        String  @id @default(cuid())
   thumbnail String?
-  bookId    String  @map("book_id")
-  book      Book    @relation(fields: [bookId], references: [id])
+  bookId    String  @unique @map("book_id")
+  book      Book    @relation(fields: [bookId], references: [id], onDelete: Cascade)
 }
 
 model Publisher {
@@ -73,8 +73,8 @@ model Author {
 model BookAuthor {
   authorId String @map("author_id")
   bookId   String @map("book_id")
-  author   Author @relation(fields: [authorId], references: [id])
-  book     Book   @relation(fields: [bookId], references: [id])
+  author   Author @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  book     Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
 
   @@id([authorId, bookId])
 }
@@ -93,8 +93,8 @@ model Category {
 model BookCategory {
   bookId     String   @map("book_id")
   categoryId String   @map("category_id")
-  book       Book     @relation(fields: [bookId], references: [id])
-  category   Category @relation(fields: [categoryId], references: [id])
+  book       Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 
   @@id([bookId, categoryId])
 }
