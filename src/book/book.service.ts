@@ -5,7 +5,9 @@ import {
 } from '@nestjs/common';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
+import { BookQueryDto } from './dto/book-query.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from 'generated/prisma';
 
 @Injectable()
 export class BookService {
@@ -101,12 +103,41 @@ export class BookService {
     };
   }
 
-  async findAll() {
-    return await this.prisma.book.findMany({
-      select: {
-        id: true,
-        title: true,
-        description: true,
+  async findAll(queryDto: BookQueryDto) {
+    const {
+      page = 1,
+      limit = 10,
+      search,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      cursor,
+      includeCount = true,
+      includeRelations = true,
+    } = queryDto;
+
+    // Build where clause for search
+    const whereClause: Prisma.BookWhereInput = search
+      ? {
+          OR: [
+            { title: { contains: search, mode: 'insensitive' } },
+            { description: { contains: search, mode: 'insensitive' } },
+          ],
+        }
+      : {};
+
+    // Build orderBy clause
+    const orderBy: Prisma.BookOrderByWithRelationInput = {
+      [sortBy]: sortOrder,
+    };
+
+    // Build select clause based on includeRelations
+    const selectClause = {
+      id: true,
+      title: true,
+      description: true,
+      createdAt: true,
+      updatedAt: true,
+      ...(includeRelations && {
         publisher: {
           select: {
             id: true,
@@ -139,8 +170,73 @@ export class BookService {
             },
           },
         },
+      }),
+    };
+
+    // Cursor-based pagination untuk dataset besar
+    if (cursor) {
+      const books = await this.prisma.book.findMany({
+        where: whereClause,
+        orderBy,
+        take: limit + 1, // +1 untuk cek hasNextPage
+        cursor: { id: cursor },
+        skip: 1, // Skip cursor item
+        select: selectClause,
+      });
+
+      const hasNextPage = books.length > limit;
+      const data = hasNextPage ? books.slice(0, -1) : books;
+      const nextCursor = hasNextPage ? data[data.length - 1]?.id : null;
+
+      return {
+        data,
+        meta: {
+          limit,
+          hasNextPage,
+          nextCursor,
+          sortBy,
+          sortOrder,
+        },
+      };
+    }
+
+    // Offset-based pagination dengan optimasi
+    const skip = (page - 1) * limit;
+
+    // Parallel execution untuk count dan data jika includeCount = true
+    const [books, totalCount] = await Promise.all([
+      this.prisma.book.findMany({
+        where: whereClause,
+        orderBy,
+        skip,
+        take: limit,
+        select: selectClause,
+      }),
+      // Hanya jalankan count jika diperlukan
+      includeCount
+        ? this.prisma.book.count({ where: whereClause })
+        : Promise.resolve(0),
+    ]);
+
+    const totalPages = includeCount ? Math.ceil(totalCount / limit) : 0;
+    const hasNextPage = includeCount
+      ? page < totalPages
+      : books.length === limit;
+    const hasPreviousPage = page > 1;
+
+    return {
+      data: books,
+      meta: {
+        ...(includeCount && { totalCount, totalPages }),
+        currentPage: page,
+        limit,
+        hasNextPage,
+        hasPreviousPage,
+        sortBy,
+        sortOrder,
+        search,
       },
-    });
+    };
   }
 
   async findOne(id: string) {
