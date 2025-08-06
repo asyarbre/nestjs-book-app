@@ -36,6 +36,9 @@ model Book {
   BookAuthor   BookAuthor[]
   BookCategory BookCategory[]
 
+  @@index([title])
+  @@index([createdAt])
+  @@index([title, createdAt])
   @@map("books")
 }
 
