@@ -54,6 +54,9 @@ model Publisher {
   updatedAt DateTime @updatedAt
   Book      Book[]
 
+  @@index([name])
+  @@index([createdAt])
+  @@index([name, createdAt])
   @@map("publishers")
 }
 
